@@ -1,0 +1,39 @@
+name: homebox
+x-logging: &default-logging
+  options:
+    max-size: '5m'
+    max-file: '1'
+  driver: json-file
+
+services:
+  app:
+    image: ghcr.io/sysadminsmedia/homebox:latest
+    container_name: homebox-app
+    domainname: ${BASE_DOMAIN_NAME:-example.com}
+    hostname: ${BASE_HOST_NAME:-$HOSTNAME}
+    restart: always
+    pull_policy: always
+    logging: *default-logging
+    environment:
+      TZ: ${TZ:-America/New_York}
+      CONTAINER_NAME: homebox-app
+      HOSTNAME: ${BASE_HOST_NAME:-$HOSTNAME}
+      HBOX_STORAGE_DATA: /data
+      HBOX_STORAGE_TYPE: sqlite
+      HBOX_WEB_PORT: 7745
+    volumes:
+      - './volumes/data/homebox:/data:z'
+    labels:
+      - 'cloudflare.enable=true'
+      - 'cloudflare.service=http://homebox-app:7745'
+      - 'cloudflare.hostname=${BASE_HOST_NAME:-$HOSTNAME}'
+    networks:
+      - homebox
+      - cloudflare
+
+networks:
+  homebox:
+    name: homebox
+    external: false
+  cloudflare:
+    external: true

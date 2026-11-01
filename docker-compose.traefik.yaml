@@ -1,0 +1,47 @@
+name: homebox
+x-logging: &default-logging
+  options:
+    max-size: '5m'
+    max-file: '1'
+  driver: json-file
+
+services:
+  app:
+    image: ghcr.io/sysadminsmedia/homebox:latest
+    container_name: homebox-app
+    domainname: ${BASE_DOMAIN_NAME:-example.com}
+    hostname: ${BASE_HOST_NAME:-$HOSTNAME}
+    restart: always
+    pull_policy: always
+    logging: *default-logging
+    environment:
+      TZ: ${TZ:-America/New_York}
+      CONTAINER_NAME: homebox-app
+      HOSTNAME: ${BASE_HOST_NAME:-$HOSTNAME}
+      HBOX_STORAGE_DATA: /data
+      HBOX_STORAGE_TYPE: sqlite
+      HBOX_WEB_PORT: 7745
+    volumes:
+      - './volumes/data/homebox:/data:z'
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.docker.network=traefik'
+      - 'traefik.http.routers.homebox-app.entrypoints=http'
+      - 'traefik.http.routers.homebox-app.rule=Host(`${BASE_HOST_NAME:-$HOSTNAME}`)'
+      - 'traefik.http.middlewares.homebox-app-https-redirect.redirectscheme.scheme=https'
+      - 'traefik.http.routers.homebox-app.middlewares=homebox-app-https-redirect'
+      - 'traefik.http.routers.homebox-app-secure.entrypoints=https'
+      - 'traefik.http.routers.homebox-app-secure.rule=Host(`${BASE_HOST_NAME:-$HOSTNAME}`)'
+      - 'traefik.http.routers.homebox-app-secure.tls.certresolver=cloudflare'
+      - 'traefik.http.routers.homebox-app-secure.service=homebox-app'
+      - 'traefik.http.services.homebox-app.loadbalancer.server.port=7745'
+    networks:
+      - homebox
+      - traefik
+
+networks:
+  homebox:
+    name: homebox
+    external: false
+  traefik:
+    external: true
