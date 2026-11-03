@@ -23,6 +23,12 @@ services:
       HBOX_STORAGE_DATA: /data
       HBOX_STORAGE_TYPE: sqlite
       HBOX_WEB_PORT: 7745
+    healthcheck:
+      test: ['CMD', 'wget', '--no-verbose', '--tries=1', '-O', '-', 'http://localhost:7745/api/v1/status']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
     ports:
       - '172.17.0.1:64200:7745'
     volumes:
